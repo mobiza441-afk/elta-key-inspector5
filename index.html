@@ -1,0 +1,29 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delta Key Link Inspector</title><style>
+:root{color-scheme:dark;--line:#293653;--muted:#9eacc8;--accent:#7c9cff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101a33,#080c17);color:#eef3ff;font:16px system-ui,sans-serif;min-height:100vh;padding:22px}
+main{max-width:760px;margin:35px auto}.card{background:#121b30;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 18px 60px #0005}
+h1{font-size:25px;margin:0 0 8px}.sub,.hint,.small{color:var(--muted);line-height:1.55}
+label{display:block;font-weight:650;margin:18px 0 9px}input{width:100%;padding:15px;border-radius:12px;border:1px solid #394968;background:#0b1325;color:white;font-size:15px}
+button{width:100%;border:0;border-radius:12px;padding:15px;margin-top:12px;background:var(--accent);color:#081126;font-weight:800;font-size:16px}button:disabled{opacity:.5}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#080e1b;border:1px solid var(--line);padding:15px;border-radius:12px;color:#dbe6ff;font-size:13px}
+.ok{color:#8ee6b0}.bad{color:#ffcc85}.result{margin-top:18px}
+</style></head><body><main><section class="card">
+<h1>🔑 Delta Key Link Inspector</h1><p class="sub">ตรวจสอบ Redirect และค้นหาข้อความ Key ที่หน้าเว็บส่งกลับมาโดยตรง</p>
+<label for="url">วางลิงก์ Key System</label><input id="url" type="url" placeholder="https://auth.platorelay.com/a?d=..." autocomplete="off">
+<button id="go">ตรวจสอบลิงก์</button><p class="hint">ตรวจเฉพาะข้อมูลที่หน้าเว็บเปิดเผย ไม่รันสคริปต์ ไม่กดโฆษณา และไม่ข้าม CAPTCHA หรือตัวตรวจสอบสิทธิ์</p>
+<div id="status" aria-live="polite"></div><div id="result" class="result"></div>
+</section></main><script>
+const go=document.getElementById('go'),url=document.getElementById('url'),status=document.getElementById('status'),result=document.getElementById('result');
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+go.addEventListener('click',async()=>{result.innerHTML='';const value=url.value.trim();if(!value){status.textContent='กรุณาวางลิงก์ก่อน';return;}
+go.disabled=true;status.textContent='กำลังตรวจสอบ...';try{const r=await fetch('/api/inspect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:value})});const d=await r.json();
+if(!d.ok){status.innerHTML='<span class="bad">ตรวจสอบไม่สำเร็จ: '+esc(d.error)+'</span>';return;}
+status.innerHTML='<span class="ok">ตรวจสอบเสร็จ · HTTP '+esc(d.http_status)+'</span>';
+let h='<h3>ผลการตรวจสอบ</h3><p><b>ปลายทาง:</b><br>'+esc(d.final_url)+'</p><p><b>Redirect ('+d.redirects.length+' ขั้น):</b></p>';
+h+='<pre>'+esc(d.redirects.map((x,i)=>(i+1)+'. HTTP '+x.status+' — '+x.url+(x.location?' → '+x.location:'')).join('\n'))+'</pre><p><b>Key ที่พบในข้อมูลสาธารณะ:</b></p>';
+h+=d.key_candidates.length?'<pre>'+d.key_candidates.map(esc).join('\n')+'</pre>':'<p class="bad">ยังไม่พบ Key ในข้อมูลที่เซิร์ฟเวอร์ส่งกลับมา</p>';
+h+='<p><b>สัญญาณ:</b> '+(d.signals.length?esc(d.signals.join(' · ')):'ไม่พบสัญญาณตามรายการตรวจ')+'</p><p class="small">'+esc(d.note)+'</p>';
+if(d.truncated)h+='<p class="bad">เนื้อหาถูกจำกัดขนาด อาจมีข้อมูลที่ไม่ได้ตรวจ</p>';result.innerHTML=h;
+}catch(e){status.textContent='เกิดข้อผิดพลาด: '+e.message;}finally{go.disabled=false;}});
+</script></body></html>
