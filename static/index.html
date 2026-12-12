@@ -1,0 +1,57 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delta Key Inspector</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#0c1220;color:#eef3ff;font-family:Arial,sans-serif}
+main{max-width:650px;margin:35px auto;background:#172238;border:1px solid #34415c;border-radius:18px;padding:24px}
+h2{margin-top:0}
+p{color:#aebbd3;line-height:1.6}
+input{width:100%;padding:14px;border-radius:10px;border:1px solid #465575;background:#0c1425;color:white;font-size:14px}
+button{width:100%;padding:14px;margin-top:12px;border:0;border-radius:10px;background:#829cff;color:#10182b;font-weight:bold;font-size:16px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b1220;padding:14px;border-radius:10px;color:#c9d8ff}
+#status{margin-top:16px}
+</style>
+</head>
+<body>
+<main>
+<h2>🔑 Delta Key Inspector</h2>
+<p>ตรวจสอบ Redirect และค้นหา Key ที่หน้าเว็บเปิดเผยต่อสาธารณะ</p>
+<input id="url" type="url" placeholder="วางลิงก์ Delta Key ที่นี่">
+<button id="go">ตรวจสอบลิงก์</button>
+<div id="status"></div>
+<div id="result"></div>
+</main>
+<script>
+document.getElementById('go').onclick=async()=>{
+const url=document.getElementById('url').value.trim();
+const status=document.getElementById('status');
+const result=document.getElementById('result');
+result.innerHTML='';
+if(!url){status.textContent='กรุณาวางลิงก์ก่อน';return;}
+status.textContent='กำลังตรวจสอบ...';
+try{
+const r=await fetch('/api/inspect',{
+method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({url})
+});
+const d=await r.json();
+if(!d.ok)throw Error(d.error||'ตรวจสอบไม่สำเร็จ');
+status.textContent='ตรวจสอบเสร็จ · HTTP '+d.http_status;
+result.innerHTML='<h3>ผลการตรวจสอบ</h3>'+
+'<p>ปลายทาง:</p><pre></pre>'+
+'<p>Key ที่พบ:</p><pre></pre>'+
+'<p>สัญญาณ:</p><pre></pre>';
+result.children[1].textContent=d.final_url;
+result.children[3].textContent=d.key_candidates.length?d.key_candidates.join('\n'):'ไม่พบ Key ที่เปิดเผย';
+result.children[5].textContent=d.signals.join('\n')||'ไม่พบสัญญาณ';
+}catch(e){status.textContent='เกิดข้อผิดพลาด: '+e.message;}
+};
+</script>
+</body>
+</html>
